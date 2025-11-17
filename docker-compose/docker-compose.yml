@@ -236,9 +236,9 @@ services:
     container_name: terrakube-api
     environment:
       <<: [*api_env]
-    volumes:
-      - ./rootCA.pem:/mnt/platform/bindings/ca-certificates/rootCA.pem:ro
-      - ./type:/mnt/platform/bindings/ca-certificates/type:ro
+    # volumes:
+    #   - ./rootCA.pem:/mnt/platform/bindings/ca-certificates/rootCA.pem:ro
+    #   - ./type:/mnt/platform/bindings/ca-certificates/type:ro
     labels: *traefik_api_labels
     extra_hosts: *terrakube_hosts
     depends_on:
@@ -249,8 +249,13 @@ services:
     extra_hosts: *terrakube_hosts
     labels: *traefik_ui_labels
     volumes:
-      - ./env-config.js:/usr/share/nginx/html/env-config.js
-      - ./my_server_block.conf:/etc/nginx/conf.d/default.conf
+      - ./:/mnt/config:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cp /mnt/config/env-config.js /usr/share/nginx/html/env-config.js
+        cp /mnt/config/my_server_block.conf /etc/nginx/conf.d/default.conf
+        exec nginx -g 'daemon off;'
     environment:
       <<: [*ui_env]
   terrakube-executor:
@@ -259,9 +264,9 @@ services:
     labels: *traefik_executor_labels
     extra_hosts: *terrakube_hosts
     container_name: terrakube-executor
-    volumes:
-      - ./rootCA.pem:/mnt/platform/bindings/ca-certificates/rootCA.pem:ro
-      - ./type:/mnt/platform/bindings/ca-certificates/type:ro
+    # volumes:
+    #   - ./rootCA.pem:/mnt/platform/bindings/ca-certificates/rootCA.pem:ro
+    #   - ./type:/mnt/platform/bindings/ca-certificates/type:ro
     environment:
       <<: [*executor_env]
   terrakube-registry:
@@ -270,9 +275,9 @@ services:
     labels: *traefik_registry_labels
     extra_hosts: *terrakube_hosts
     container_name: terrakube-registry
-    volumes:
-      - ./rootCA.pem:/mnt/platform/bindings/ca-certificates/rootCA.pem:ro
-      - ./type:/mnt/platform/bindings/ca-certificates/type:ro
+    # volumes:
+    #   - ./rootCA.pem:/mnt/platform/bindings/ca-certificates/rootCA.pem:ro
+    #   - ./type:/mnt/platform/bindings/ca-certificates/type:ro
     environment:
       <<: [*registry_env]
   terrakube-dex:
@@ -280,8 +285,57 @@ services:
     extra_hosts: *terrakube_hosts
     labels: *traefik_dex_labels
     container_name: terrakube-dex
-    volumes:
-      - ./config-ldap.yaml:/etc/dex/config.docker.yaml
+    user: root
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /etc/dex/config.docker.yaml <<'EOF'
+        issuer: https://terrakube-dex.platform.local/dex
+        storage:
+          type: memory
+        web:
+          http: 0.0.0.0:5556
+          allowedOrigins: ["*"]
+        oauth2:
+          responseTypes: ["code", "token", "id_token"]
+        connectors:
+          - type: ldap
+            name: OpenLDAP
+            id: ldap
+            config:
+              host: terrakube-ldap-service:1389
+              insecureNoSSL: true
+              insecureSkipVerify: true
+              bindDN: cn=admin,dc=example,dc=org
+              bindPW: admin
+              usernamePrompt: Email Address
+              userSearch:
+                baseDN: ou=users,dc=example,dc=org
+                filter: "(objectClass=person)"
+                username: mail
+                idAttr: DN
+                emailAttr: mail
+                nameAttr: cn
+              groupSearch:
+                baseDN: ou=groups,dc=example,dc=org
+                filter: "(objectClass=groupOfNames)"
+                userMatchers:
+                  - userAttr: DN
+                    groupAttr: member
+                nameAttr: cn
+        staticClients:
+          - id: terrakube-app
+            redirectURIs:
+              - 'https://terrakube.platform.local'
+              - 'http://localhost:3000'
+              - 'http://localhost:10001/login'
+              - 'http://localhost:10000/login'
+              - '/device/callback'
+              - 'http://localhost:10000/device/callback'
+            name: 'terrakube-app'
+            public: true
+        EOF
+        exec /usr/local/bin/dex serve /etc/dex/config.docker.yaml
   ldap-service:
     image: bitnamilegacy/openldap:${TK_LDAP_VERSION}
     container_name: terrakube-ldap-service
