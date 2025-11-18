@@ -67,8 +67,11 @@ staticClients:
   - id: terrakube-app
     redirectURIs:
       - "https://terrakube.platform.local"
+      - "https://terrakube.platform.local:8443"
       - "https://terrakube-api.platform.local"
+      - "https://terrakube-api.platform.local:8443"
       - "https://terrakube-dex.platform.local"
+      - "https://terrakube-dex.platform.local:8443"
       - "/device/callback"
       - "http://localhost:10000/login"
       - "http://localhost:10001/login"
