@@ -13,6 +13,7 @@ The Linux/devcontainer setup is **complete and working**. Terrakube is accessibl
 **⚠️ You MUST do this first or browser will show `ERR_CERT_AUTHORITY_INVALID`**
 
 **Option A - Automated (Recommended):**
+
 ```powershell
 # Copy install script to Windows desktop via File Explorer:
 # Navigate to: \\wsl.localhost\Ubuntu\workspaces\effektivai\src\terrakube\docker-compose
@@ -23,6 +24,7 @@ The Linux/devcontainer setup is **complete and working**. Terrakube is accessibl
 ```
 
 **Option B - Manual:**
+
 ```powershell
 # Copy certificate from WSL
 wsl.exe cp /workspaces/effektivai/src/terrakube/docker-compose/ssl/rootCA.pem $env:TEMP\rootCA.pem

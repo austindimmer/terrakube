@@ -1,6 +1,7 @@
 # Fix Certificate Authority Error on Windows
 
 ## Problem
+
 Browser shows `ERR_CERT_AUTHORITY_INVALID` when accessing `https://terrakube.platform.local:8443`
 
 ## Quick Fix
@@ -8,11 +9,13 @@ Browser shows `ERR_CERT_AUTHORITY_INVALID` when accessing `https://terrakube.pla
 ### Option 1: Automated Script (Recommended)
 
 1. **Copy the install script to Windows:**
+
    - Open File Explorer
    - Navigate to: `\\wsl.localhost\Ubuntu\workspaces\effektivai\src\terrakube\docker-compose`
    - Copy `install-cert-windows.ps1` to your Windows desktop or any location
 
 2. **Run as Administrator:**
+
    ```powershell
    # Right-click PowerShell and select "Run as Administrator"
    cd C:\Users\YourName\Desktop  # or wherever you copied the file
@@ -29,12 +32,14 @@ Browser shows `ERR_CERT_AUTHORITY_INVALID` when accessing `https://terrakube.pla
 ### Option 2: Manual Installation
 
 1. **Copy the certificate:**
+
    ```powershell
    # In PowerShell as Administrator
    wsl.exe cp /workspaces/effektivai/src/terrakube/docker-compose/ssl/rootCA.pem $env:TEMP\rootCA.pem
    ```
 
 2. **Install the certificate:**
+
    ```powershell
    certutil -addstore -f "Root" $env:TEMP\rootCA.pem
    ```
@@ -47,10 +52,12 @@ Browser shows `ERR_CERT_AUTHORITY_INVALID` when accessing `https://terrakube.pla
 ### Option 3: GUI Installation
 
 1. **Get the certificate file:**
+
    - Navigate to `\\wsl.localhost\Ubuntu\workspaces\effektivai\src\terrakube\docker-compose\ssl`
    - Copy `rootCA.pem` to Windows desktop
 
 2. **Install via Windows Certificate Manager:**
+
    - Double-click `rootCA.pem`
    - Click "Install Certificate..."
    - Select "Local Machine" (requires Administrator)
@@ -77,10 +84,12 @@ curl.exe -v https://terrakube.platform.local:8443/ 2>&1 | Select-String "SSL cer
 ### Certificate still not trusted after installation
 
 1. **Clear browser SSL state:**
+
    - Chrome: `chrome://settings/security` → "Manage certificates" → "Trusted Root Certification Authorities" (verify mkcert is there)
    - Edge: `edge://settings/privacy` → "Clear browsing data" → Check "Cached images and files"
 
 2. **Restart browser completely:**
+
    - Close ALL browser windows
    - Check Task Manager to ensure no browser processes are running
    - Reopen browser
