@@ -1,0 +1,189 @@
+# Terrakube Host Access - Quick Start
+
+## Status: ✅ Linux Side Complete
+
+The Linux/devcontainer setup is **complete and working**. Terrakube is accessible from within the devcontainer at:
+
+- **https://terrakube.platform.local:8443**
+
+## For Windows Host Access
+
+### Step 1: Copy Files to Windows
+
+Copy these 3 files to your Windows machine (e.g., `C:\temp\`):
+
+```bash
+# From devcontainer
+cd /workspaces/effektivai/src/terrakube/docker-compose
+cp rootCA.pem repair-hosts-windows.ps1 setup-terrakube-host-windows.ps1 /mnt/c/temp/
+```
+
+### Step 2: Run PowerShell Scripts (as Administrator)
+
+```powershell
+# Open PowerShell as Administrator
+cd C:\temp
+
+# Fix hosts file
+.\repair-hosts-windows.ps1
+
+# Install SSL certificate
+.\setup-terrakube-host-windows.ps1 -RootCAPath .\rootCA.pem -HttpsPort 8443
+```
+
+### Step 3: Open Browser
+
+Navigate to: **https://terrakube.platform.local:8443**
+
+**⚠️ Important:** If you see a **white screen**, run this in the devcontainer:
+
+```bash
+cd /workspaces/effektivai/src/terrakube/docker-compose
+./fix-ui-config.sh
+```
+
+Then refresh your browser (Ctrl+F5 or Cmd+Shift+R).
+
+Login with:
+
+- Username: `admin@example.com`
+- Password: `admin`
+
+---
+
+## Files Overview
+
+### Linux/Devcontainer Scripts (Already Run)
+
+- ✅ `publish-traefik-ports.sh` - Publishes Traefik to host ports 8080 & 8443
+- ✅ `setup-hosts-devcontainer.sh` - Configures /etc/hosts in devcontainer
+- ✅ `quick-diagnose.sh` - Diagnostic tool for troubleshooting
+- 🔧 `fix-ui-config.sh` - Fixes white screen issue (port 8443 configuration)
+
+### Windows Host Scripts (Copy & Run These)
+
+- 📋 `rootCA.pem` - SSL certificate authority (needed by Windows)
+- 🔧 `repair-hosts-windows.ps1` - Fixes Windows hosts file
+- 🔧 `setup-terrakube-host-windows.ps1` - Installs SSL cert and tests connectivity
+
+### Additional Files
+
+- ⚙️ `docker-compose.override.yml` - Auto-generated port mappings
+- 📖 `HOST_ACCESS_SETUP.md` - Complete detailed guide
+- 📖 `QUICKSTART.md` - This file
+
+### Linux Host (Non-Devcontainer)
+
+If you need to access from a Linux host OS (not the devcontainer), run:
+
+- `repair-hosts-linux.sh` - Fixes /etc/hosts on Linux host
+
+---
+
+## Troubleshooting
+
+### White screen in browser?
+
+This happens when the UI configuration doesn't include port 8443. **Fix it:**
+
+```bash
+# In devcontainer
+cd /workspaces/effektivai/src/terrakube/docker-compose
+./fix-ui-config.sh
+```
+
+Then **hard refresh** your browser: `Ctrl+F5` (Windows) or `Cmd+Shift+R` (Mac)
+
+### Windows can't connect?
+
+1. **Check ports are published:**
+
+   ```bash
+   # In devcontainer
+   docker ps --filter name=traefik
+   # Should show: 0.0.0.0:8443->443/tcp
+   ```
+
+2. **Re-run publish script if needed:**
+
+   ```bash
+   cd /workspaces/effektivai/src/terrakube/docker-compose
+   ./publish-traefik-ports.sh
+   ```
+
+3. **Verify hosts file:**
+
+   ```powershell
+   notepad C:\Windows\System32\drivers\etc\hosts
+   # Should contain: 127.0.0.1 terrakube.platform.local ...
+   ```
+
+4. **Run diagnostics:**
+   ```bash
+   # In devcontainer
+   ./quick-diagnose.sh
+   ```
+
+### Certificate warnings?
+
+Re-run the certificate installer:
+
+```powershell
+.\setup-terrakube-host-windows.ps1 -RootCAPath .\rootCA.pem
+```
+
+Or manually:
+
+```powershell
+certutil -enterprise -f -addstore "Root" .\rootCA.pem
+```
+
+---
+
+## Architecture Diagram
+
+```
+┌─────────────────────────────────────────────────────────┐
+│ Windows Host                                            │
+│                                                          │
+│  Browser → https://terrakube.platform.local:8443        │
+│                     ↓                                    │
+│  Hosts File: 127.0.0.1 terrakube.platform.local         │
+│                     ↓                                    │
+│  Port 8443 (Docker Desktop forwards to Linux)           │
+└──────────────────────────┬──────────────────────────────┘
+                           │
+                           ↓
+┌─────────────────────────────────────────────────────────┐
+│ Docker Host (Linux / WSL)                               │
+│                                                          │
+│  Port 8443 → Traefik Container (443)                    │
+│                     ↓                                    │
+│  Traefik Routes:                                         │
+│  ├─→ terrakube.platform.local → terrakube-ui           │
+│  ├─→ terrakube-api.platform.local → terrakube-api      │
+│  ├─→ terrakube-dex.platform.local → terrakube-dex      │
+│  └─→ terrakube-registry.platform.local → registry       │
+└─────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Current Status
+
+✅ **Devcontainer**: Working  
+✅ **Port Publishing**: Active (8443→443)  
+✅ **SSL Certificates**: Generated  
+✅ **Docker Compose**: Running (all 10 containers)  
+⏳ **Windows Host**: Awaiting setup (run PowerShell scripts)
+
+---
+
+## Next Steps
+
+1. **Copy the 3 files** to Windows
+2. **Run the 2 PowerShell scripts** as Administrator
+3. **Open browser** to https://terrakube.platform.local:8443
+4. **Login** with admin@example.com / admin
+
+**See `HOST_ACCESS_SETUP.md` for detailed documentation.**
