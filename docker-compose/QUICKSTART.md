@@ -45,14 +45,20 @@ certutil -addstore -f "Root" $env:TEMP\rootCA.pem
 
 Navigate to: **https://terrakube.platform.local:8443**
 
-**⚠️ Important:** If you see a **white screen**, run this in the devcontainer:
+**⚠️ IMPORTANT - White Screen Fix:**
+
+After EVERY container restart, you must run this in the devcontainer:
 
 ```bash
 cd /workspaces/effektivai/src/terrakube/docker-compose
 ./fix-ui-config.sh
 ```
 
-Then refresh your browser (Ctrl+F5 or Cmd+Shift+R).
+Then **hard refresh** your browser (Ctrl+F5 or Ctrl+Shift+R).
+
+**Why?** Docker-out-of-Docker doesn't properly mount `env-config.js`, so it must be injected after each restart.
+
+**Tip:** Use `./restart-and-fix.sh` instead of `docker-compose restart` to automatically apply the fix.
 
 Login with:
 
