@@ -8,27 +8,35 @@ The Linux/devcontainer setup is **complete and working**. Terrakube is accessibl
 
 ## For Windows Host Access
 
-### Step 1: Copy Files to Windows
+### Step 1: Install SSL Certificate (CRITICAL!)
 
-Copy these 3 files to your Windows machine (e.g., `C:\temp\`):
+**⚠️ You MUST do this first or browser will show `ERR_CERT_AUTHORITY_INVALID`**
 
-```bash
-# From devcontainer
-cd /workspaces/effektivai/src/terrakube/docker-compose
-cp rootCA.pem repair-hosts-windows.ps1 setup-terrakube-host-windows.ps1 /mnt/c/temp/
+**Option A - Automated (Recommended):**
+```powershell
+# Copy install script to Windows desktop via File Explorer:
+# Navigate to: \\wsl.localhost\Ubuntu\workspaces\effektivai\src\terrakube\docker-compose
+# Copy: install-cert-windows.ps1
+
+# Run as Administrator in PowerShell
+.\install-cert-windows.ps1
 ```
 
-### Step 2: Run PowerShell Scripts (as Administrator)
+**Option B - Manual:**
+```powershell
+# Copy certificate from WSL
+wsl.exe cp /workspaces/effektivai/src/terrakube/docker-compose/ssl/rootCA.pem $env:TEMP\rootCA.pem
+
+# Install to Trusted Root
+certutil -addstore -f "Root" $env:TEMP\rootCA.pem
+```
+
+### Step 2: Fix Hosts File
 
 ```powershell
-# Open PowerShell as Administrator
-cd C:\temp
-
-# Fix hosts file
+# Copy repair-hosts-windows.ps1 from WSL to Windows
+# Then run as Administrator:
 .\repair-hosts-windows.ps1
-
-# Install SSL certificate
-.\setup-terrakube-host-windows.ps1 -RootCAPath .\rootCA.pem -HttpsPort 8443
 ```
 
 ### Step 3: Open Browser

@@ -189,7 +189,7 @@ x-traefik_dex_labels: &traefik_dex_labels
   traefik.http.middlewares.terrakube-dex-allow-origin.headers.accesscontrolallowmethods: GET, PATCH, PUT, POST, DELETE, HEAD, OPTIONS
   traefik.http.middlewares.terrakube-dex-allow-origin.headers.accesscontrolallowheaders: >
     Content-Type, Accept, Authorization, X-Requested-With, Origin, *
-  traefik.http.middlewares.terrakube-dex-allow-origin.headers.accesscontrolalloworiginlist: https://terrakube.${DOMAIN}
+  traefik.http.middlewares.terrakube-dex-allow-origin.headers.accesscontrolalloworiginlist: https://terrakube.${DOMAIN}, https://terrakube.${DOMAIN}:8443
   traefik.http.middlewares.terrakube-dex-allow-origin.headers.accesscontrolallowcredentials: true
   traefik.http.middlewares.terrakube-dex-allow-origin.headers.accessControlExposeHeaders: >
     Cache-Control, Content-Language, Content-Length, Content-Type, Expires, Last-Modified,
@@ -216,7 +216,7 @@ x-traefik_registry_labels: &traefik_registry_labels
 ### Containers
 services:
   traefik:
-    image: traefik:v2
+    image: traefik:latest
     container_name: terrakube-traefik
     # Give Traefik a reserved IP address in your external network, pick something towards the end of the network to avoid conflicts
     networks:
