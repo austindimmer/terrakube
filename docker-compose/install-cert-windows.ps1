@@ -156,38 +156,70 @@ The file should start with '-----BEGIN CERTIFICATE-----'
 }
 Log "✓ Valid PEM certificate format detected"
 
-Log "Installing certificate..."
+Log "Installing certificate to LocalMachine store..."
 try {
-    # Import using certutil (most reliable method)
+    # Import to LocalMachine\Root using certutil (most reliable method)
     $result = certutil -addstore -f "Root" $tempCert 2>&1
     
     if ($LASTEXITCODE -eq 0) {
-        Log "✓ Certificate installed successfully to Trusted Root Certification Authorities"
+        Log "✓ Certificate installed to LocalMachine\Root"
     }
     else {
-        Die "certutil failed: $result"
+        Die "certutil failed for LocalMachine: $result"
     }
 }
 catch {
-    Die "Failed to install certificate: $_"
+    Die "Failed to install certificate to LocalMachine: $_"
 }
 
-# Verify installation
+# Also install to CurrentUser store (required for some browsers like Edge/Chrome)
+Log "Installing certificate to CurrentUser store..."
+try {
+    $result = certutil -addstore -user -f "Root" $tempCert 2>&1
+    
+    if ($LASTEXITCODE -eq 0) {
+        Log "✓ Certificate installed to CurrentUser\Root"
+    }
+    else {
+        LogWarn "Failed to install to CurrentUser store: $result"
+        Log "This may cause browser certificate warnings"
+    }
+}
+catch {
+    LogWarn "Failed to install certificate to CurrentUser: $_"
+    Log "Some browsers may still show certificate warnings"
+}
+
+# Verify installation in both stores
 Log "Verifying installation..."
-$installed = Get-ChildItem -Path Cert:\LocalMachine\Root | Where-Object { 
+
+# Check LocalMachine\Root
+$installedLM = Get-ChildItem -Path Cert:\LocalMachine\Root | Where-Object { 
     $_.Subject -match "mkcert" -or $_.Issuer -match "mkcert"
 }
 
-if ($installed) {
-    Log "✓ Certificate verified in Trusted Root store:"
-    foreach ($c in $installed) {
+if ($installedLM) {
+    Log "✓ Certificate verified in LocalMachine\Root:"
+    foreach ($c in $installedLM) {
         Log "  Subject: $($c.Subject)"
         Log "  Thumbprint: $($c.Thumbprint)"
         Log "  Valid Until: $($c.NotAfter)"
     }
 }
 else {
-    Die "Could not verify certificate installation"
+    Die "Could not verify certificate in LocalMachine\Root"
+}
+
+# Check CurrentUser\Root
+$installedCU = Get-ChildItem -Path Cert:\CurrentUser\Root -ErrorAction SilentlyContinue | Where-Object { 
+    $_.Subject -match "mkcert" -or $_.Issuer -match "mkcert"
+}
+
+if ($installedCU) {
+    Log "✓ Certificate verified in CurrentUser\Root"
+}
+else {
+    LogWarn "! Certificate not found in CurrentUser\Root (browsers may show warnings)"
 }
 
 # Clean up
@@ -196,8 +228,20 @@ Remove-Item -Path $tempCert -Force -ErrorAction SilentlyContinue
 Log ""
 Log "✓ Installation complete!"
 Log ""
+Log "CRITICAL: Close ALL browser windows and processes now!"
+Log "Then reopen browser and visit: https://terrakube.platform.local:8443"
+Log ""
 Log "Next steps:"
-Log "1. Close and reopen your browser completely"
+Log "1. Close ALL Edge/Chrome windows (check Task Manager)"
+Log "2. Wait 5 seconds"
+Log "3. Reopen browser"
+Log "4. Visit: https://terrakube.platform.local:8443"
+Log ""
+Log "If certificate error persists:"
+Log "- Clear browser cache: Ctrl+Shift+Delete > All time"
+Log "- For Chrome: Visit chrome://restart in address bar"
+Log "- For Edge: Visit edge://restart in address bar"
+Log "- Run verify-cert-windows.ps1 to check certificate installation"
 Log "2. Run: .\repair-hosts-windows.ps1"
 Log "3. Visit: https://terrakube.platform.local:8443"
 Log ""
