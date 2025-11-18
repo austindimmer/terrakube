@@ -44,6 +44,8 @@ x-api: &api_env
   TerrakubeRedisPort: 6379
   TerrakubeRedisPassword: ${TK_REDIS_PASSWORD}
   SERVICE_BINDING_ROOT: /mnt/platform/bindings
+  BPL_JVM_THREAD_COUNT: 150
+  JAVA_TOOL_OPTIONS: -Xms512m -Xmx2g -XX:MaxDirectMemorySize=512m -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=128m -Xss512k -XX:+UseG1GC -XX:MaxGCPauseMillis=200
 
 x-executor: &executor_env
   TerrakubeEnableSecurity: "true"
@@ -243,6 +245,12 @@ services:
     extra_hosts: *terrakube_hosts
     depends_on:
       - postgresql-service
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+        reservations:
+          memory: 1g
   terrakube-ui:
     image: azbuilder/terrakube-ui:${TK_VERSION}
     container_name: terrakube-ui
