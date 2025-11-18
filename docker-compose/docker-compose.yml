@@ -355,6 +355,17 @@ services:
     environment: *ldap_env
     volumes:
       - ./config-ldap.ldif:/ldifs/config-ldap.ldif
+      - ./init-ldap.sh:/docker-entrypoint-initdb.d/init-ldap.sh:ro
+  ldap-init:
+    image: bitnamilegacy/openldap:${TK_LDAP_VERSION}
+    container_name: terrakube-ldap-init
+    depends_on:
+      - ldap-service
+    volumes:
+      - ./config-ldap.ldif:/ldifs/config-ldap.ldif
+      - ./init-ldap.sh:/init-ldap.sh:ro
+    entrypoint: ["/bin/bash", "/init-ldap.sh"]
+    restart: "no"
   minio:
     container_name: terrakube-minio
     image: docker.io/bitnamilegacy/minio:${TK_MINIO_VERSION}
